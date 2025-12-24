@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: backend-service
+    env: docker
+    repo: https://github.com/your-username/your-repo
+    dockerfilePath: backend/Dockerfile
+    plan: free
+    branch: main
+    autoDeploy: true
+
+  - type: web
+    name: frontend-service
+    env: docker
+    repo: https://github.com/your-username/your-repo
+    dockerfilePath: frontend/Dockerfile
+    plan: free
+    branch: main
+    autoDeploy: true
+    

@@ -1,0 +1,26 @@
+version: '3.8'
+services:
+  teamsbackend:
+    build: ./backend
+    container_name: teamsbackend
+    ports:
+      - "9000:9000"
+    networks:
+      - mernnet
+  
+  teamsfrontend:
+    build:
+      context: frontend
+      args:
+        VITE_REACT_APP_URL: http://teamsbackend
+    container_name: teamsfrontend2
+    ports:
+      - "3000:80"
+    volumes:
+      - ./frontend:/app
+    networks:
+      - mernnet
+
+networks:
+  mernnet:
+    driver: bridge

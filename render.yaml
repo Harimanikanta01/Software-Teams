@@ -2,7 +2,7 @@ services:
   - type: web
     name: backend-service
     env: docker
-    repo: https://github.com/your-username/your-repo
+    repo: https://github.com/Harimanikanta01/Software-Teams/tree/master
     dockerfilePath: backend/Dockerfile
     plan: free
     branch: main
@@ -11,7 +11,7 @@ services:
   - type: web
     name: frontend-service
     env: docker
-    repo: https://github.com/your-username/your-repo
+    repo: https://github.com/Harimanikanta01/Software-Teams/tree/master
     dockerfilePath: frontend/Dockerfile
     plan: free
     branch: main

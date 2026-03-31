@@ -22,6 +22,7 @@ const navigate=useNavigate();
     if(response.data.token){
       navigate("/managerdashboard")
       localStorage.setItem("token",response.data.token)
+      localStorage.setItem("managername",username)
     }
   };
 

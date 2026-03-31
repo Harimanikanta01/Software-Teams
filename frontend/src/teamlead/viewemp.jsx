@@ -18,7 +18,8 @@ import {
   TrendingUp,
   User,
   FileText,
-  RefreshCw
+  RefreshCw,
+  Users
 } from "lucide-react";
 
 function Employees() {
@@ -34,6 +35,8 @@ function Employees() {
 
   const [searchTerm, setSearchTerm] = useState("");
   const [filter, setFilter] = useState("all");
+  const [selectedTeamLead, setSelectedTeamLead] = useState("all");
+  const [teamLeads, setTeamLeads] = useState([]);
   const [taskDesc, setTaskDesc] = useState("");
   const [deadline, setDeadline] = useState(""); 
   const [file, setFile] = useState(null);
@@ -61,6 +64,14 @@ function Employees() {
       
       setEmployees(employeesWithProgress);
       setFilteredEmployees(employeesWithProgress);
+      
+      // Extract unique team leads for filtering
+      const leads = [...new Set(employeesWithProgress
+        .map(emp => emp.teamlead)
+        .filter(lead => lead && lead.trim() !== "")
+      )];
+      setTeamLeads(leads);
+      
       toast.success("Employees loaded successfully");
     } catch (error) {
       console.error("Error fetching employees:", error);
@@ -78,6 +89,7 @@ function Employees() {
   useEffect(() => {
     let filtered = employees;
 
+    // Search filter
     if (searchTerm) {
       filtered = filtered.filter(
         (emp) =>
@@ -86,6 +98,7 @@ function Employees() {
       );
     }
 
+    // Status filter
     if (filter === "withTasks") {
       filtered = filtered.filter((emp) => emp.task && emp.task.length > 0);
     } else if (filter === "withoutTasks") {
@@ -106,8 +119,15 @@ function Employees() {
       );
     }
 
+    // Team lead filter
+    if (selectedTeamLead !== "all") {
+      filtered = filtered.filter(emp => 
+        emp.teamlead && emp.teamlead.toLowerCase() === selectedTeamLead.toLowerCase()
+      );
+    }
+
     setFilteredEmployees(filtered);
-  }, [searchTerm, filter, employees]);
+  }, [searchTerm, filter, selectedTeamLead, employees]);
 
   // Delete employee
   const handleDelete = async (id) => {
@@ -325,6 +345,7 @@ function Employees() {
   const clearSearch = () => {
     setSearchTerm("");
     setFilter("all");
+    setSelectedTeamLead("all");
   };
 
   const exportToCSV = () => {
@@ -411,6 +432,25 @@ function Employees() {
     return colors[status] || "bg-gray-100 text-gray-800";
   };
 
+  // Get employee count per team lead
+  const getTeamLeadStats = () => {
+    const stats = {};
+    filteredEmployees.forEach(emp => {
+      const lead = emp.teamlead || 'Unassigned';
+      if (!stats[lead]) {
+        stats[lead] = {
+          count: 0,
+          totalTasks: 0,
+          completedTasks: 0
+        };
+      }
+      stats[lead].count++;
+      stats[lead].totalTasks += emp.task?.length || 0;
+      stats[lead].completedTasks += emp.task?.filter(t => t.status === 'completed').length || 0;
+    });
+    return stats;
+  };
+
   return (
     <div className="emp-container">
       <div className="emp-header-section">
@@ -420,6 +460,14 @@ function Employees() {
             Employee Management
           </h1>
           <p className="emp-subtitle">Manage employee tasks and track progress</p>
+          
+          {/* Team Lead Stats Summary */}
+          <div className="team-lead-summary">
+            <Users size={16} />
+            <span>
+              Showing {filteredEmployees.length} employees under {selectedTeamLead === 'all' ? 'all team leads' : selectedTeamLead}
+            </span>
+          </div>
         </div>
         <div className="header-right">
           <button 
@@ -434,6 +482,7 @@ function Employees() {
       </div>
 
       <div className="search-container">
+        {/* Search Bar */}
         <div className="search-input-group">
           <Search size={20} className="search-icon" />
           <input
@@ -450,6 +499,7 @@ function Employees() {
           )}
         </div>
 
+        {/* Filter Group */}
         <div className="filter-group">
           <Filter size={18} />
           <select
@@ -465,12 +515,84 @@ function Employees() {
           </select>
         </div>
 
+        {/* Team Lead Filter */}
+        <div className="filter-group">
+          <Users size={18} />
+          <select
+            className="filter-select"
+            value={selectedTeamLead}
+            onChange={(e) => setSelectedTeamLead(e.target.value)}
+          >
+            <option value="all">All Team Leads</option>
+            {teamLeads.map((lead, index) => (
+              <option key={index} value={lead}>
+                {lead} ({employees.filter(emp => emp.teamlead === lead).length} employees)
+              </option>
+            ))}
+          </select>
+        </div>
+
+        {/* Export Button */}
         <button className="export-btn" onClick={exportToCSV}>
           <Download size={18} />
           Export CSV
         </button>
+
+        {/* Clear Filters Button */}
+        {(searchTerm || filter !== "all" || selectedTeamLead !== "all") && (
+          <button className="clear-filters-btn" onClick={clearSearch}>
+            <X size={16} />
+            Clear Filters
+          </button>
+        )}
       </div>
 
+      {/* Team Lead Filter Stats */}
+      {selectedTeamLead !== "all" && (
+        <div className="team-lead-stats">
+          <h4>
+            <Users size={18} />
+            {selectedTeamLead} - Team Overview
+          </h4>
+          <div className="stats-cards-small">
+            <div className="stat-card-small">
+              <div className="stat-label">Total Employees</div>
+              <div className="stat-value">
+                {employees.filter(emp => emp.teamlead === selectedTeamLead).length}
+              </div>
+            </div>
+            <div className="stat-card-small">
+              <div className="stat-label">Total Tasks</div>
+              <div className="stat-value">
+                {employees
+                  .filter(emp => emp.teamlead === selectedTeamLead)
+                  .reduce((sum, emp) => sum + (emp.task?.length || 0), 0)}
+              </div>
+            </div>
+            <div className="stat-card-small">
+              <div className="stat-label">Completed Tasks</div>
+              <div className="stat-value">
+                {employees
+                  .filter(emp => emp.teamlead === selectedTeamLead)
+                  .reduce((sum, emp) => sum + (emp.task?.filter(t => t.status === 'completed').length || 0), 0)}
+              </div>
+            </div>
+            <div className="stat-card-small">
+              <div className="stat-label">Completion Rate</div>
+              <div className="stat-value">
+                {(() => {
+                  const teamEmployees = employees.filter(emp => emp.teamlead === selectedTeamLead);
+                  const totalTasks = teamEmployees.reduce((sum, emp) => sum + (emp.task?.length || 0), 0);
+                  const completedTasks = teamEmployees.reduce((sum, emp) => sum + (emp.task?.filter(t => t.status === 'completed').length || 0), 0);
+                  return totalTasks > 0 ? `${Math.round((completedTasks / totalTasks) * 100)}%` : 'N/A';
+                })()}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Loading State */}
       {loading ? (
         <div className="loading-grid">
           {[1, 2, 3, 4].map((i) => (
@@ -483,7 +605,11 @@ function Employees() {
         <div className="empty-state">
           <AlertCircle size={48} />
           <h3>No employees found</h3>
-          <p>{searchTerm ? "Try a different search term." : "Add employees to get started."}</p>
+          <p>
+            {searchTerm || filter !== "all" || selectedTeamLead !== "all" 
+              ? "Try adjusting your filters or search term." 
+              : "Add employees to get started."}
+          </p>
           <button className="primary-btn" onClick={clearSearch}>
             Clear Filters
           </button>
@@ -515,7 +641,6 @@ function Employees() {
                     <span className="detail-label">Password:</span>
                     <span className="detail-value">{emp.password}</span>
                   </div>
-                 
                 </div>
 
                 {/* Task Stats */}
@@ -737,12 +862,16 @@ function Employees() {
               </div>
               <div className="form-group">
                 <label>Team Lead</label>
-                <input
+                <select
                   value={editData.teamlead}
                   onChange={(e) => setEditData({ ...editData, teamlead: e.target.value })}
-                  placeholder="Enter team lead name"
                   className="form-input"
-                />
+                >
+                  <option value="">Select Team Lead</option>
+                  {teamLeads.map((lead, index) => (
+                    <option key={index} value={lead}>{lead}</option>
+                  ))}
+                </select>
               </div>
             </div>
             <div className="modal-footer">

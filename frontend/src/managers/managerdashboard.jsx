@@ -4,6 +4,7 @@ import '../css/managerdashboard.css';
 import { useNavigate } from "react-router-dom";
 import TeamMembers from './teammembers.jsx';
 import Taskassign from "./taskassighn.jsx";
+import Reports from "./reports.jsx"; // Add this import
 
 function ManagerDashboard() {
   const [managerData, setManagerData] = useState(null);
@@ -12,7 +13,7 @@ function ManagerDashboard() {
   const token = localStorage.getItem("token");
   const navigate = useNavigate();
   const res12 = import.meta.env.VITE_REACT_APP_URL;
-
+const manager=localStorage.getItem("managername")
   // Fetch manager info
   const fetchManagerData = async () => {
     try {
@@ -78,7 +79,7 @@ function ManagerDashboard() {
           <li className="fade-in" onClick={() => setActiveView("dashboard")}>Dashboard</li>
           <li className="fade-in delay-1" onClick={() => setActiveView("tasks")}>Tasks Assigned By Team Leads</li>
           <li className="fade-in delay-2" onClick={() => setActiveView("teamMembers")}>View And Add Team Leads</li>
-          <li className="fade-in delay-3" onClick={() => setActiveView("reports")}>Reports</li>
+          <li className="fade-in delay-3" onClick={() => setActiveView("reports")}>Reports</li> {/* Updated this line */}
           <li className="fade-in delay-4" onClick={() => setActiveView("settings")}>Settings</li>
         </ul>
       </aside>
@@ -88,7 +89,7 @@ function ManagerDashboard() {
           <>
             <header className="dashboard-header fade-in">
               <div>
-                <h1>Welcome, {managerData?.user?.usernam || "Manager"}</h1>
+                <h1>Welcome, { manager}</h1>
                 <p>Manager ID: {managerData?.user?.managerid || "N/A"}</p>
               </div>
               <button onClick={logout} className="logout-btn fade-in delay-1">Logout</button>
@@ -147,6 +148,13 @@ function ManagerDashboard() {
         {activeView === "teamMembers" && (
           <section className="team-section fade-in">
             <TeamMembers />
+          </section>
+        )}
+
+        {/* Add Reports Section */}
+        {activeView === "reports" && (
+          <section className="reports-section fade-in">
+            <Reports />
           </section>
         )}
       </main>

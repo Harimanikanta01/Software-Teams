@@ -4,12 +4,15 @@ const employeeschema = require('../database/employee');
 const uploads = require("../middleware/multer");
 const verify=require("../middleware/authorization");
 const jwt=require("jsonwebtoken");
+const {client1}=require("../database/redis/redisconnect")
 router.use(express.json());
-
+ const key="employess"
 router.post('/addemployee', uploads.single('file'), async (req, res) => {
+  cc2=client1.get(key)
+  
     try {
         const { name, password, teamlead } = req.body;
-
+       
         if (!name || !password || !teamlead) {
             return res.status(400).send({ message: "Missing employee details" });
         }
@@ -23,7 +26,9 @@ router.post('/addemployee', uploads.single('file'), async (req, res) => {
         });
 
         await newEmployee.save();
+        await client1.del(key)
         return res.status(200).send({ message: "Employee added successfully" });
+        
 
     } catch (error) {
         console.error(error);
@@ -32,18 +37,30 @@ router.post('/addemployee', uploads.single('file'), async (req, res) => {
 });
 
 router.get('/employees', async (req, res) => {
-    try {
-        const employees = await employeeschema.find();
-        return res.status(200).json(employees);
-    } catch (error) {
-        console.error(error);
-        return res.status(500).send({ error: error.message });
-    }
+  const start=Date.now()
+
+ const catchedkey=await client1.get(key)
+ if(catchedkey){
+  
+  res.status(200).json(JSON.parse(catchedkey))
+  const end=Date.now()
+  console.log("sended from redis",`times=>${end-start}ms`)
+ }
+ else{
+  const employees = await employeeschema.find();
+  cc=await client1.set(key,JSON.stringify(employees))
+ 
+  res.send(employees)
+   const end=Date.now()
+  console.log(end-start,"ms")
+ }
+   
 });
 
 router.delete('/deleteemployee/:id', async (req, res) => {
     try {
         await employeeschema.findByIdAndDelete(req.params.id);
+        await client1.del(key)
         return res.status(200).send({ message: "Employee deleted successfully" });
     } catch (error) {
         console.error(error);
@@ -76,7 +93,7 @@ router.put('/updateemployee/:id', uploads.single("file"), async (req, res) => {
             { name, password, teamlead, task, docs },
             { new: true }
         );
-
+await client1.del(key)
         return res.status(200).send({ message: "Employee updated successfully" });
 
     } catch (error) {
@@ -99,7 +116,7 @@ router.put('/addtask/:id', uploads.single("file"), async (req, res) => {
 
         employee.task.push(newTask);
         await employee.save();
-
+ await client1.delete(key)
         return res.status(200).send({ message: "Task added successfully", employee });
 
     } catch (error) {
@@ -126,7 +143,7 @@ router.put("/deletetask/:id", async (req, res) => {
     if (!updatedEmployee) {
       return res.status(404).json({ message: "Employee not found" });
     }
-
+await client1.delete(key)
     res.json({
       message: "Task removed successfully",
       data: updatedEmployee,
@@ -154,14 +171,24 @@ router.post("/employeecheck",async(req,res)=>{
     }
    
 });
+const key1="accounts"
  router.post("/employeeprofile",verify,async(req,res)=>{
-    res.send({
-        message:"secure data",
-        user:req.user
-    });
+  cacheddata=await client1.get(key1)
+  if(cacheddata){
+    res.status(200).json(JSON.parse(cacheddata))
+  }
+     const responseData = {
+      message: "secure data",
+      user: req.user
+    };
+
+    client1.set(key,responseData)
+    return res.status(200).json(responseData);
  });
- // Route to update task status
+
 router.put("/updatetaskstatus/:id", async (req, res) => {
+  const cachedData=await client1.get(key)
+
   try {
     const employeeId = req.params.id;
     const { taskId, status } = req.body;
@@ -193,7 +220,7 @@ router.put("/updatetaskstatus/:id", async (req, res) => {
     if (!employee) {
       return res.status(404).json({ message: "Employee or Task not found" });
     }
-
+await cachedData.del(employee)
     return res.status(200).json({
       message: "Task status updated successfully",
       data: employee
@@ -207,6 +234,7 @@ router.put("/updatetaskstatus/:id", async (req, res) => {
 
 // Route to update task progress
 router.put("/updatetaskprogress/:id", async (req, res) => {
+  
   try {
     const employeeId = req.params.id;
     const { taskId, progress } = req.body;
@@ -238,7 +266,7 @@ router.put("/updatetaskprogress/:id", async (req, res) => {
     if (!employee) {
       return res.status(404).json({ message: "Employee or Task not found" });
     }
-
+await client1.del(key)
     return res.status(200).json({
       message: "Task progress updated successfully",
       data: employee

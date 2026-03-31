@@ -2,7 +2,7 @@ const mongoose=require("mongoose")
 const managerLogin=new mongoose.Schema({
     managerid:{
         type:String,
-        reuired:true
+      required :true
     },
     username:{
         type:String,

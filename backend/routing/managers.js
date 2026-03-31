@@ -4,11 +4,11 @@ const managerschema = require("../database/managerschema");
 const jwt=require("jsonwebtoken")
 const verify = require("../middleware/authorization");
 const teamleaddetails = require("../database/teamleaddetails");
-
+const {client1}=require("../database/redis/redisconnect")
 router1.use(express.json());
 
+const key="manager"
 
-// Manager Login
 router1.post("/managerlogin", async (req, res) => {
   try {
     const { managerid, username, password } = req.body;
@@ -32,14 +32,23 @@ const token=jwt.sign({managerid:manager.managerid,usernam:manager.username},'123
     res.status(500).send({ error: error.message });
   }
 });
-router1.get("/security", verify, (req, res) => {
-  res.send({
-    message: "Secure data",
+router1.get("/security", verify, async(req, res) => {
+  
+  const cachedData=await client2.get(key)
+  if(cachedData){
+    
+    return res.status(200).json(JSON.parse(cachedData))
+    
+  }
+ responseData={
+   message: "Secure data",
     user: req.user
-  });
+ } 
+ await client1.set(key,JSON.stringify(responseData))
+ return  res.status(200).json(responseData)
 });
 
-// Manager Signup
+
 router1.post("/managersignup", async (req, res) => {
   try {
     const { managerid, username, password } = req.body;
@@ -78,21 +87,32 @@ router1.post("/teamleaddetails",async(req,res)=>{
          res.status(400).send("missing credentials")
     }
 })
+const key1="teamleads"
 //get teamlead details
 router1.get("/getteamleads",async(req,res)=>{
-    try{
+ const  start=Date.now()
+  cachedData=await client1.get(key1)
+  if(cachedData){
+    const end=Date.now()
+ console.log(end-start,"ms","from redis")
+  return   res.status(200).json(JSON.parse(cachedData))
+  }
+  
+   
         const teamleads=await teamleaddetails.find(); 
          res.status(200).json(teamleads);
-      }
-      catch(error){
-        res.status(500).send({error:error.message});
-      }
+         const end=Date.now()
+         console.log("from db",end-start,"ms")
+ return  await client1.set(key1,JSON.stringify(teamleads))
+    
 })
 //delete teamlead
 router1.delete("/deleteteamlead/:id",async(req,res)=>{
+  
     const id=req.params.id;
       try{
          await teamleaddetails.findByIdAndDelete(id);
+         await client1.del(key1)
          res.status(200).send("team lead deleted successfully");
       }  
       catch(error){
@@ -107,6 +127,7 @@ router1.put("/updateteamlead/:id",async(req,res)=>{
       try{  
 
          await teamleaddetails.findByIdAndUpdate(id,{username:username,password:password});
+         await client1.del(key1)
          res.status(200).send("team lead updated successfully");
       }  
       catch(error){  
